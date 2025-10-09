@@ -122,6 +122,7 @@ const PaymentPage: React.FC<PaymentPageProps> = ({ onPaymentComplete }) => {
 
   const getCardIcon = (cardNumber: string) => {
     const number = cardNumber.replace(/\s/g, '');
+    // FIXED: Changed corrupted characters to proper emojis/text
     if (number.startsWith('4')) return '💳 Visa';
     if (number.startsWith('5')) return '💳 Mastercard';
     if (number.startsWith('3')) return '💳 Amex';
